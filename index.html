@@ -44,6 +44,58 @@
 
     <!-- ==================== TAB 1: 40-SOUND CHART ==================== -->
     <section id="panel-chart" class="tab-panel">
+      <!-- Daily Supervision & Spaced Repetition Panel -->
+      <div class="card daily-panel">
+        <div class="daily-head">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-weight:800;font-size:15px;">📅 今日学习监督</span>
+            <span id="streak-badge" class="streak-badge">🔥 连续打卡 0 天</span>
+            <span id="daily-status-text" style="font-size:12px;color:var(--muted);">完成今日复习 + 5 道测验即可点亮今日打卡</span>
+          </div>
+          <div id="week-strip" class="week-strip" title="最近 7 天打卡记录"></div>
+        </div>
+
+        <div class="daily-grid">
+          <div id="box-review" class="daily-box">
+            <div class="daily-box-title">
+              <span>🧠 今日待复习（艾宾浩斯）</span>
+              <span id="review-count-badge" style="color:var(--primary);">0 个</span>
+            </div>
+            <div id="review-chips" class="daily-chips"></div>
+            <button id="start-review-quiz" type="button" class="btn btn-primary btn-sm" style="margin-top:auto;">开始今日复习测验 →</button>
+          </div>
+
+          <div id="box-new" class="daily-box">
+            <div class="daily-box-title">
+              <span>🌱 今日建议新学（5 个）</span>
+              <span id="new-count-badge" style="color:var(--muted);">点击听音</span>
+            </div>
+            <div id="new-chips" class="daily-chips"></div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:auto;">点字母听发音，学会后在右侧点「标记掌握」自动加入复习计划</div>
+          </div>
+
+          <div id="box-quiz" class="daily-box">
+            <div class="daily-box-title">
+              <span>🎯 今日听音测验</span>
+              <span id="daily-quiz-badge" style="color:var(--primary);">0 / 5 题</span>
+            </div>
+            <div id="daily-quiz-desc" style="font-size:12px;color:var(--muted);line-height:1.5;">
+              每天只需 3 分钟做 5 道听音辨字，答对自动拉长复习间隔，答错自动加入明天重点复习。
+            </div>
+            <button id="go-daily-quiz" type="button" class="btn btn-sm" style="margin-top:auto;">去做听音测验 →</button>
+          </div>
+        </div>
+
+        <div class="reminder-bar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:700;">⏰ 每日手机定时提醒</span>
+            <input id="reminder-time" type="time" value="21:00" class="time-input" aria-label="每日提醒时间" />
+            <span style="color:var(--muted);">一键导入 iPhone / 安卓日历，每天准点弹窗提醒进站学习</span>
+          </div>
+          <button id="download-ics-btn" type="button" class="btn btn-sm btn-primary">📲 一键添加到手机日历 (.ics)</button>
+        </div>
+      </div>
+
       <div class="filter-row">
         <div class="filter-pills">
           <button data-filter="all" class="filter-btn active" type="button">全部 40</button>
@@ -192,6 +244,7 @@
             </select>
             <select id="quiz-scope" class="select">
               <option value="all">全部四十音 (40)</option>
+              <option value="due">🧠 今日待复习（艾宾浩斯）</option>
               <option value="consonants">仅辅音 (19)</option>
               <option value="vowels">仅元音 (21)</option>
               <option value="confusable">🔥 易混音专项 (松/送/紧音)</option>
@@ -514,6 +567,8 @@
     function saveMastered() {
       safeSet(STORAGE_KEY, JSON.stringify([...mastered]));
       updateMasteredUI();
+      if (typeof syncMasteredToSrs === 'function') syncMasteredToSrs();
+      if (typeof renderDailyPanel === 'function') renderDailyPanel();
     }
     function updateMasteredUI() {
       document.getElementById('mastered-count').textContent = mastered.size;
@@ -832,9 +887,217 @@
       document.getElementById('write-watermark').classList.toggle('hidden', !e.target.checked);
     });
 
+    // ==================== DAILY SUPERVISION & EBBINGHAUS SRS ====================
+    const SRS_KEY = 'hangul40_srs_v1';
+    const DAILY_KEY = 'hangul40_daily_v1';
+    const REMINDER_KEY = 'hangul40_reminder_v1';
+    const SRS_INTERVALS = [1, 2, 4, 7, 15, 30];
+
+    function dateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    let srsMap = {};
+    try { srsMap = JSON.parse(safeGet(SRS_KEY) || '{}') || {}; } catch (_) {}
+    let dailyLog = {};
+    try { dailyLog = JSON.parse(safeGet(DAILY_KEY) || '{}') || {}; } catch (_) {}
+
+    function saveSrs() { safeSet(SRS_KEY, JSON.stringify(srsMap)); }
+    function saveDaily() { safeSet(DAILY_KEY, JSON.stringify(dailyLog)); }
+
+    function syncMasteredToSrs() {
+      const tomorrow = dateKey(1);
+      mastered.forEach(id => {
+        if (!srsMap[id]) srsMap[id] = { level: 0, nextReview: tomorrow };
+      });
+      saveSrs();
+    }
+
+    function getDueItems() {
+      const today = dateKey(0);
+      return HANGUL_DATA.filter(item => {
+        const rec = srsMap[item.id];
+        return rec && rec.nextReview <= today;
+      });
+    }
+
+    function recordQuizSrs(charId, isRight) {
+      const today = dateKey(0);
+      const rec = srsMap[charId] || { level: 0, nextReview: today };
+      if (isRight) {
+        const nextLevel = Math.min(rec.level + 1, SRS_INTERVALS.length - 1);
+        const days = SRS_INTERVALS[nextLevel];
+        srsMap[charId] = { level: nextLevel, nextReview: dateKey(days) };
+      } else {
+        srsMap[charId] = { level: 0, nextReview: today };
+      }
+      saveSrs();
+
+      const entry = dailyLog[today] || { quiz: 0, checked: false };
+      entry.quiz = (entry.quiz || 0) + 1;
+      if (entry.quiz >= 5) entry.checked = true;
+      dailyLog[today] = entry;
+      saveDaily();
+      renderDailyPanel();
+    }
+
+    function calcStreak() {
+      let streak = 0;
+      const todayChecked = dailyLog[dateKey(0)] && dailyLog[dateKey(0)].checked;
+      let offset = todayChecked ? 0 : -1;
+      while (dailyLog[dateKey(offset)] && dailyLog[dateKey(offset)].checked) {
+        streak++;
+        offset--;
+      }
+      return streak;
+    }
+
+    function renderDailyPanel() {
+      const today = dateKey(0);
+      const todayEntry = dailyLog[today] || { quiz: 0, checked: false };
+      const streak = calcStreak();
+      const dueItems = getDueItems();
+      const newItems = HANGUL_DATA.filter(x => !mastered.has(x.id)).slice(0, 5);
+
+      document.getElementById('streak-badge').textContent = `🔥 连续打卡 ${streak} 天`;
+      document.getElementById('daily-status-text').textContent = todayEntry.checked
+        ? '✅ 今日打卡已完成！继续巩固或明天 21:00 见～'
+        : `今日还差 ${Math.max(0, 5 - (todayEntry.quiz || 0))} 道测验即可点亮今日打卡`;
+
+      // 7-day strip
+      const weekBox = document.getElementById('week-strip');
+      weekBox.innerHTML = '';
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      for (let i = -6; i <= 0; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        const key = dateKey(i);
+        const checked = !!(dailyLog[key] && dailyLog[key].checked);
+        const el = document.createElement('div');
+        el.className = `week-day${checked ? ' checked' : ''}${i === 0 ? ' today' : ''}`;
+        el.title = `${key}${checked ? ' 已打卡' : ' 未打卡'}`;
+        el.textContent = checked ? '✓' : weekdays[d.getDay()];
+        weekBox.appendChild(el);
+      }
+
+      // Review box
+      const reviewBadge = document.getElementById('review-count-badge');
+      const reviewChips = document.getElementById('review-chips');
+      const boxReview = document.getElementById('box-review');
+      reviewBadge.textContent = `${dueItems.length} 个`;
+      boxReview.classList.toggle('completed', dueItems.length === 0 && mastered.size > 0);
+
+      if (dueItems.length === 0) {
+        reviewChips.innerHTML = `<span style="font-size:12px;color:var(--muted);">${
+          mastered.size === 0 ? '先在下方新学几个字母并点「标记掌握」，明天自动安排复习～' : '🎉 今日到期复习已全部清空！'
+        }</span>`;
+      } else {
+        reviewChips.innerHTML = dueItems.slice(0, 8).map(item =>
+          `<button type="button" class="mini-char-chip due hangul-glyph" data-jump="${item.id}">${item.char}<span style="font-size:11px;font-family:ui-monospace,monospace;">${item.roman}</span></button>`
+        ).join('') + (dueItems.length > 8 ? `<span style="font-size:11.5px;color:var(--muted);align-self:center;">+${dueItems.length - 8}</span>` : '');
+      }
+
+      // New items box
+      const newChips = document.getElementById('new-chips');
+      const boxNew = document.getElementById('box-new');
+      boxNew.classList.toggle('completed', newItems.length === 0);
+      if (newItems.length === 0) {
+        newChips.innerHTML = '<span style="font-size:12px;color:var(--success);font-weight:600;">🎉 40 音已全部解锁！专注每日复习即可</span>';
+      } else {
+        newChips.innerHTML = newItems.map(item =>
+          `<button type="button" class="mini-char-chip hangul-glyph" data-jump="${item.id}">${item.char}<span style="font-size:11px;font-family:ui-monospace,monospace;color:var(--muted);">${item.roman}</span></button>`
+        ).join('');
+      }
+
+      // Bind quick jump & speak
+      document.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = HANGUL_DATA.find(x => x.id === btn.dataset.jump);
+          if (!item) return;
+          selectedId = item.id;
+          speakKorean(item.speak);
+          renderChart();
+          renderDetail();
+        });
+      });
+
+      // Daily quiz box
+      const qCount = todayEntry.quiz || 0;
+      document.getElementById('daily-quiz-badge').textContent = `${Math.min(qCount, 5)} / 5 题${qCount > 5 ? `（共 ${qCount} 题）` : ''}`;
+      document.getElementById('box-quiz').classList.toggle('completed', qCount >= 5);
+    }
+
+    function downloadDailyIcs() {
+      const timeVal = document.getElementById('reminder-time').value || '21:00';
+      safeSet(REMINDER_KEY, timeVal);
+      const [hh, mm] = timeVal.split(':');
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      const dtStart = `${ymd}T${hh}${mm}00`;
+      const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(hh), Number(mm) + 15);
+      const dtEnd = `${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}T${pad(endDate.getHours())}${pad(endDate.getMinutes())}00`;
+      const siteUrl = 'https://linxianying.github.io/hangul-40-studio/';
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Hangul 40 Studio//Daily Study Reminder//ZH',
+        'BEGIN:VEVENT',
+        `UID:hangul40-daily-reminder-${ymd}@linxianying.github.io`,
+        `DTSTAMP:${ymd}T000000Z`,
+        `DTSTART:${dtStart}`,
+        `DTEND:${dtEnd}`,
+        'RRULE:FREQ=DAILY',
+        'SUMMARY:🇰🇷 韩语四十音每日学习 & 复习打卡（10分钟）',
+        `DESCRIPTION:点击直接进入学习并完成今日艾宾浩斯复习与 5 道听音测验：\\n${siteUrl}`,
+        `URL:${siteUrl}`,
+        'BEGIN:VALARM',
+        'TRIGGER:PT0M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:该学韩语四十音啦！点开完成今日复习打卡～',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hangul40-daily-${hh}${mm}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    document.getElementById('download-ics-btn').addEventListener('click', downloadDailyIcs);
+    document.getElementById('reminder-time').value = safeGet(REMINDER_KEY) || '21:00';
+    document.getElementById('reminder-time').addEventListener('change', (e) => safeSet(REMINDER_KEY, e.target.value));
+
+    document.getElementById('start-review-quiz').addEventListener('click', () => {
+      const due = getDueItems();
+      document.getElementById('quiz-scope').value = due.length > 0 ? 'due' : 'all';
+      setTab('quiz');
+      nextQuizQuestion(true);
+    });
+    document.getElementById('go-daily-quiz').addEventListener('click', () => {
+      setTab('quiz');
+      nextQuizQuestion(true);
+    });
+
     // Tab 4: Quiz
     function getQuizPool() {
       const scope = document.getElementById('quiz-scope').value;
+      if (scope === 'due') {
+        const due = getDueItems();
+        return due.length > 0 ? due : HANGUL_DATA;
+      }
       if (scope === 'consonants') return HANGUL_DATA.filter(x => x.kind === 'consonant');
       if (scope === 'vowels') return HANGUL_DATA.filter(x => x.kind === 'vowel');
       if (scope === 'confusable') return HANGUL_DATA.filter(x => CONFUSABLE_IDS.includes(x.id));
@@ -845,11 +1108,14 @@
       const mode = document.getElementById('quiz-mode').value;
       quizAnswered = false;
       const target = pool[Math.floor(Math.random() * pool.length)];
-      const distractors = pool.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const distractorPool = pool.length >= 4 ? pool : HANGUL_DATA;
+      const distractors = distractorPool.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
       const options = [target, ...distractors].sort(() => Math.random() - 0.5);
       quizCurrent = { target, options, mode };
 
-      document.getElementById('quiz-tag').textContent = mode === 'listen' ? '🎧 听发音，选出正确的韩文字母' : '👀 看字母，选出正确的读音';
+      const isDueMode = document.getElementById('quiz-scope').value === 'due' && getDueItems().length > 0;
+      document.getElementById('quiz-tag').textContent = (isDueMode ? '🧠 艾宾浩斯复习 · ' : '') +
+        (mode === 'listen' ? '🎧 听发音，选出正确的韩文字母' : '👀 看字母，选出正确的读音');
       document.getElementById('quiz-prompt').textContent = mode === 'listen' ? '🎧' : target.char;
       document.getElementById('quiz-feedback').classList.add('hidden');
 
@@ -875,6 +1141,8 @@
       const { target } = quizCurrent;
       const isRight = chosenId === target.id;
       if (isRight) { quizCorrect++; quizStreak++; } else { quizStreak = 0; }
+      recordQuizSrs(target.id, isRight);
+
       document.getElementById('quiz-streak').textContent = quizStreak;
       document.getElementById('quiz-acc').textContent = `${Math.round((quizCorrect / quizTotal) * 100)}%`;
 
@@ -887,7 +1155,7 @@
       document.getElementById('quiz-feedback').classList.remove('hidden');
       document.getElementById('quiz-feedback-text').innerHTML = `
         <div style="font-weight:700;color:${isRight ? 'var(--success)' : 'var(--error)'};">
-          ${isRight ? '✅ 回答正确！' : `❌ 正确答案是 ${target.char}（${target.roman}）`}
+          ${isRight ? '✅ 回答正确！已更新艾宾浩斯复习进度' : `❌ 正确答案是 ${target.char}（${target.roman}），已加入今日重点复习`}
         </div>
         <div style="color:var(--muted);margin-top:2px;">${target.cue} · ${target.mnemonic}</div>
       `;
@@ -901,7 +1169,9 @@
 
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     applyTheme(safeGet(THEME_KEY) || (prefersDark ? 'dark' : 'light'));
+    syncMasteredToSrs();
     updateMasteredUI();
+    renderDailyPanel();
     renderChart();
     renderDetail();
     renderComposer();
