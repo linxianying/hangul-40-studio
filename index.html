@@ -447,7 +447,11 @@
 
     const STORAGE_KEY = 'hangul40_mastered_v1';
     const THEME_KEY = 'hangul40_theme_v1';
-    let mastered = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+    function safeGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+    function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (_) {} }
+
+    let mastered = new Set();
+    try { mastered = new Set(JSON.parse(safeGet(STORAGE_KEY) || '[]')); } catch (_) {}
     let activeTab = 'chart';
     let activeFilter = 'all';
     let selectedId = 'g';
@@ -462,12 +466,13 @@
     // Theme
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem(THEME_KEY, theme);
-      document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀️' : '🌙';
-      redrawCanvas();
+      safeSet(THEME_KEY, theme);
+      const toggle = document.getElementById('theme-toggle');
+      if (toggle) toggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+      if (typeof redrawCanvas === 'function' && document.getElementById('write-canvas')) {
+        redrawCanvas();
+      }
     }
-    const savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    applyTheme(savedTheme);
     document.getElementById('theme-toggle').addEventListener('click', () => {
       const cur = document.documentElement.getAttribute('data-theme');
       applyTheme(cur === 'dark' ? 'light' : 'dark');
@@ -507,7 +512,7 @@
     });
 
     function saveMastered() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...mastered]));
+      safeSet(STORAGE_KEY, JSON.stringify([...mastered]));
       updateMasteredUI();
     }
     function updateMasteredUI() {
@@ -894,6 +899,8 @@
     document.getElementById('quiz-mode').addEventListener('change', () => nextQuizQuestion(true));
     document.getElementById('quiz-scope').addEventListener('change', () => nextQuizQuestion(true));
 
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(safeGet(THEME_KEY) || (prefersDark ? 'dark' : 'light'));
     updateMasteredUI();
     renderChart();
     renderDetail();
