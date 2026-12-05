@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>韩语四十音 · Hangul 40 互动学习台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo hangul-glyph">한</div>
+        <div>
+          <div class="brand-title">韩语四十音工作台</div>
+          <div class="brand-sub">19 辅音 · 21 元音 · 听读拼写一站掌握</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="主导航">
+        <button data-tab="chart" class="tab-btn active" type="button">🔤 四十音图谱</button>
+        <button data-tab="composer" class="tab-btn" type="button">🧩 拼读工坊</button>
+        <button data-tab="write" class="tab-btn" type="button">✍️ 描红手写</button>
+        <button data-tab="quiz" class="tab-btn" type="button">🎯 听音测验</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="speed-toggle" type="button" class="pill-btn" title="切换朗读语速">🔊 1.0x</button>
+        <div class="progress-pill">已掌握 <strong id="mastered-count">0</strong>/40</div>
+        <button id="theme-toggle" type="button" class="pill-btn" title="切换深浅主题" aria-label="切换深浅主题">🌙</button>
+      </div>
+    </div>
+    <div class="progress-strip">
+      <div id="mastered-bar" class="progress-strip-fill" style="width:0%"></div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div id="tts-notice" class="notice-bar hidden">
+      <span>提示：当前浏览器未检测到韩语 (ko-KR) 系统语音包，发音将回退为默认语音引擎。建议在 Chrome / Edge / Safari 中体验最佳韩语朗读。</span>
+      <button id="dismiss-notice" type="button" class="btn btn-sm">知道了</button>
+    </div>
+
+    <!-- ==================== TAB 1: 40-SOUND CHART ==================== -->
+    <section id="panel-chart" class="tab-panel">
+      <div class="filter-row">
+        <div class="filter-pills">
+          <button data-filter="all" class="filter-btn active" type="button">全部 40</button>
+          <button data-filter="plain" class="filter-btn" type="button">松音 10</button>
+          <button data-filter="aspirated" class="filter-btn" type="button">送气音 4</button>
+          <button data-filter="tense" class="filter-btn" type="button">紧音 5</button>
+          <button data-filter="basic-v" class="filter-btn" type="button">基本元音 10</button>
+          <button data-filter="compound-v" class="filter-btn" type="button">复合元音 11</button>
+          <button data-filter="unmastered" class="filter-btn" type="button">待掌握</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">点击任意字母即可发声并查看口型与记忆法</div>
+      </div>
+
+      <div class="chart-layout">
+        <div id="chart-groups" class="chart-groups"></div>
+        <aside id="detail-panel" class="card detail-panel"></aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SYLLABLE COMPOSER ==================== -->
+    <section id="panel-composer" class="tab-panel hidden">
+      <div class="composer-layout">
+        <div class="card detail-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;font-weight:700;color:var(--muted);">实时拼读结果</span>
+            <button id="comp-random" type="button" class="btn btn-sm">🎲 随机组合</button>
+          </div>
+
+          <div class="comp-preview">
+            <div id="comp-char" class="comp-big-char hangul-glyph">한</div>
+            <div id="comp-roman" class="comp-roman">han</div>
+            <div id="comp-formula" class="comp-formula"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button id="comp-speak" type="button" class="btn btn-primary" style="flex:1;">🔊 朗读这个音节</button>
+            <button id="comp-add-word" type="button" class="btn">+ 加入拼词栏</button>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+              <span style="font-weight:700;color:var(--muted);">拼词体验栏</span>
+              <div style="display:flex;gap:10px;">
+                <button id="comp-word-speak" type="button" class="btn btn-sm">🔊 整词朗读</button>
+                <button id="comp-word-clear" type="button" class="btn btn-sm btn-danger">清空</button>
+              </div>
+            </div>
+            <div id="comp-word-display" class="word-builder-box"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button data-preset="안녕" type="button" class="btn btn-sm preset-word">안녕 你好</button>
+              <button data-preset="사랑" type="button" class="btn btn-sm preset-word">사랑 爱</button>
+              <button data-preset="감사" type="button" class="btn btn-sm preset-word">감사 感谢</button>
+              <button data-preset="커피" type="button" class="btn btn-sm preset-word">커피 咖啡</button>
+              <button data-preset="한국" type="button" class="btn btn-sm preset-word">한국 韩国</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="group-head">
+              <span class="group-title">1. 选择初声（辅音 · 19）</span>
+              <span class="group-badge">ㅇ 做首音时不发音</span>
+            </div>
+            <div id="comp-initials" class="selector-grid-10"></div>
+          </div>
+
+          <div class="card">
+            <div class="group-head">
+              <span class="group-title">2. 选择中声（元音 · 21）</span>
+              <span class="group-badge">竖型元音在右，横型元音在下</span>
+            </div>
+            <div id="comp-vowels" class="selector-grid-7"></div>
+          </div>
+
+          <div class="card">
+            <div class="group-head">
+              <span class="group-title">3. 可选收音（终声 Batchim）</span>
+              <span class="group-badge">韩语 7 大代表收音</span>
+            </div>
+            <div id="comp-finals" class="selector-grid-8"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WRITING PRACTICE ==================== -->
+    <section id="panel-write" class="tab-panel hidden">
+      <div class="write-layout">
+        <div class="card">
+          <div class="group-head">
+            <span class="group-title">选择要临摹的字母</span>
+            <span class="group-badge">共 40 音</span>
+          </div>
+          <div id="write-picker" class="write-picker-grid"></div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span id="write-glyph-badge" class="hangul-glyph" style="font-size:34px;font-weight:700;color:var(--primary);line-height:1;">ㄱ</span>
+              <div>
+                <div id="write-title" style="font-weight:700;font-size:14px;">기역 · g / k</div>
+                <div id="write-hint" style="font-size:12px;color:var(--muted);"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="write-speak" type="button" class="btn btn-sm">🔊 听发音</button>
+              <button id="write-prev" type="button" class="btn btn-sm">← 上一个</button>
+              <button id="write-next" type="button" class="btn btn-sm">下一个 →</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.32;" viewBox="0 0 100 100">
+              <line x1="50" y1="0" x2="50" y2="100" stroke="currentColor" stroke-width="0.5" stroke-dasharray="2,2" />
+              <line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" stroke-width="0.5" stroke-dasharray="2,2" />
+              <rect x="10" y="10" width="80" height="80" fill="none" stroke="currentColor" stroke-width="0.4" stroke-dasharray="2,2" />
+            </svg>
+            <div id="write-watermark" class="canvas-watermark hangul-glyph">ㄱ</div>
+            <canvas id="write-canvas" class="draw-pad"></canvas>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:340px;margin:0 auto;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+              <input id="write-guide-toggle" type="checkbox" checked style="accent-color:var(--primary);" />
+              <span>显示描红底字</span>
+            </label>
+            <div style="display:flex;gap:8px;">
+              <button id="write-undo" type="button" class="btn btn-sm">↩ 撤销一笔</button>
+              <button id="write-clear" type="button" class="btn btn-sm btn-danger">🗑 清空重写</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: QUIZ ==================== -->
+    <section id="panel-quiz" class="tab-panel hidden">
+      <div class="card quiz-card">
+        <div class="quiz-top">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <select id="quiz-mode" class="select">
+              <option value="listen">🎧 听音选字</option>
+              <option value="read">👀 看字选音</option>
+            </select>
+            <select id="quiz-scope" class="select">
+              <option value="all">全部四十音 (40)</option>
+              <option value="consonants">仅辅音 (19)</option>
+              <option value="vowels">仅元音 (21)</option>
+              <option value="confusable">🔥 易混音专项 (松/送/紧音)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:14px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;">
+            <span>连对 <strong id="quiz-streak" style="color:var(--primary);">0</strong></span>
+            <span>正确率 <strong id="quiz-acc">--</strong></span>
+          </div>
+        </div>
+
+        <div class="quiz-prompt-box">
+          <div id="quiz-tag" style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--border);color:var(--muted);">
+            听音辨字
+          </div>
+          <div id="quiz-prompt" class="quiz-prompt-char hangul-glyph">🎧</div>
+          <button id="quiz-replay" type="button" class="btn btn-primary btn-sm">🔊 再听一遍</button>
+        </div>
+
+        <div id="quiz-options" class="quiz-options"></div>
+
+        <div id="quiz-feedback" class="quiz-feedback hidden">
+          <div id="quiz-feedback-text"></div>
+          <button id="quiz-next" type="button" class="btn btn-primary btn-sm">下一题 →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const HANGUL_DATA = [
+      { id: 'g', char: 'ㄱ', speak: '가', name: '기역', roman: 'g / k', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '轻读 g（词首略近 k）', mnemonic: '像一把弯曲的镰刀，或者英文 G 的折角',
+        tip: '舌根轻抬抵住软腭后自然放开。词首轻微送气，夹在两个元音中间时发浊音 g。',
+        stroke: '一笔写成：先向右横，再向下折竖。',
+        examples: [['가다', 'ga-da', '去'], ['고기', 'go-gi', '肉'], ['가족', 'ga-jok', '家人']] },
+      { id: 'n', char: 'ㄴ', speak: '나', name: '니은', roman: 'n', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '鼻音 n', mnemonic: '像鼻梁的侧面轮廓（Nose 的首字母 n）',
+        tip: '舌尖轻抵上齿龈，气流从鼻腔送出，和汉语拼音 n 几乎完全相同。',
+        stroke: '一笔写成：先向下竖，再向右横折。',
+        examples: [['나', 'na', '我'], ['나무', 'na-mu', '树'], ['나라', 'na-ra', '国家']] },
+      { id: 'd', char: 'ㄷ', speak: '다', name: '디귿', roman: 'd / t', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '轻读 d（词首略近 t）', mnemonic: '像一扇打开的门（Door 的首字母 d）',
+        tip: '舌尖抵住上齿龈后自然放开。词首微送气，词中浊化读 d。',
+        stroke: '两笔：先写上方横，再一笔写左竖接底横。',
+        examples: [['다리', 'da-ri', '桥 / 腿'], ['바다', 'ba-da', '大海'], ['도시', 'do-si', '城市']] },
+      { id: 'r', char: 'ㄹ', speak: '라', name: '리을', roman: 'r / l', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '轻弹舌 r / 收音读 l', mnemonic: '像弯弯曲曲流淌的小河（River）',
+        tip: '在词首或元音间时舌尖轻弹一下上齿龈（似轻 r/l）；做收音时舌尖抵住上齿龈读清晰的 l。',
+        stroke: '三笔：先横折，再中间横，最后竖折。',
+        examples: [['라면', 'ra-myeon', '拉面'], ['사랑', 'sa-rang', '爱'], ['하늘', 'ha-neul', '天空']] },
+      { id: 'm', char: 'ㅁ', speak: '마', name: '미음', roman: 'm', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '双唇鼻音 m', mnemonic: '像汉字“口”，嘴巴（Mouth）的形状',
+        tip: '双唇轻闭，气流从鼻腔出来，和汉语拼音 m 相同。',
+        stroke: '三笔：左竖 → 上横折右竖 → 封底横。',
+        examples: [['마음', 'ma-eum', '心意'], ['엄마', 'eom-ma', '妈妈'], ['물', 'mul', '水']] },
+      { id: 'b', char: 'ㅂ', speak: '바', name: '비읍', roman: 'b / p', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '轻读 b（词首略近 p）', mnemonic: '像半满的水桶（Bucket）或杯子',
+        tip: '双唇轻闭后自然张开。词首微送气，元音间浊化为柔和的 b。',
+        stroke: '四笔：左竖 → 右竖 → 中横 → 底横。',
+        examples: [['바다', 'ba-da', '大海'], ['바나나', 'ba-na-na', '香蕉'], ['밥', 'bap', '米饭']] },
+      { id: 's', char: 'ㅅ', speak: '사', name: '시옷', roman: 's', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '轻摩擦 s（遇 i 似 sh）', mnemonic: '像汉字“人”，站立（Stand）的人',
+        tip: '舌尖接近上齿龈轻轻吐气发 s；遇到元音 ㅣ/ㅑ/ㅕ/ㅛ/ㅠ 时会自然腭化，听起来像轻柔的 sh。',
+        stroke: '两笔：先撇，再从中间向右捺。',
+        examples: [['사과', 'sa-gwa', '苹果 / 道歉'], ['시간', 'si-gan', '时间'], ['사람', 'sa-ram', '人']] },
+      { id: 'ng', char: 'ㅇ', speak: '아', name: '이응', roman: '无声 / -ng', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '词首不发音，收音读 ng', mnemonic: '像数字 0（零声母），做底时像洪亮的钟口',
+        tip: '写在音节开头或左边时只是占位符，不发音；写在音节底部做收音时发后鼻音 -ng。',
+        stroke: '一笔逆时针画圆。',
+        examples: [['아이', 'a-i', '孩子'], ['안녕', 'an-nyeong', '你好'], ['강', 'gang', '江']] },
+      { id: 'j', char: 'ㅈ', speak: '자', name: '지읒', roman: 'j / ch', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '轻读 j/z', mnemonic: '像戴着扁帽的人，准备跳（Jump）',
+        tip: '舌面中前部抵住硬腭前部后轻轻送出，词中读柔和的 j。',
+        stroke: '两笔或三笔：横撇一笔，再向右捺。',
+        examples: [['자다', 'ja-da', '睡觉'], ['지도', 'ji-do', '地图'], ['가족', 'ga-jok', '家人']] },
+      { id: 'h', char: 'ㅎ', speak: '하', name: '히읗', roman: 'h', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
+        cue: '哈气音 h', mnemonic: '像戴着礼帽（Hat）哈哈大笑的人',
+        tip: '气流从喉咙轻轻呼出，比汉语 h 更柔和不擦喉。',
+        stroke: '三笔：顶短横/点 → 长横 → 下面画圆。',
+        examples: [['하늘', 'ha-neul', '天空'], ['한국', 'han-guk', '韩国'], ['하루', 'ha-ru', '一天']] },
+
+      { id: 'k', char: 'ㅋ', speak: '카', name: '키읔', roman: 'k', group: 'aspirated', groupName: '送气音（强吐气）', kind: 'consonant',
+        cue: '强送气 k（纸片会被吹动）', mnemonic: 'ㄱ 加一横吐气线 → 强烈吐气成 k',
+        tip: '发音部位同 ㄱ，但用力向外冲出一股强气流，像汉语拼音 k。',
+        stroke: '两笔：先写 ㄱ，再在中间加一横。',
+        examples: [['카메라', 'ka-me-ra', '相机'], ['커피', 'keo-pi', '咖啡'], ['코', 'ko', '鼻子']] },
+      { id: 't', char: 'ㅌ', speak: '타', name: '티읕', roman: 't', group: 'aspirated', groupName: '送气音（强吐气）', kind: 'consonant',
+        cue: '强送气 t', mnemonic: 'ㄷ 加一横 → 像英文 E，强吐气 t',
+        tip: '发音部位同 ㄷ，用力吐气，类似汉语拼音 t。',
+        stroke: '三笔：上横 → 中横 → 竖折底横。',
+        examples: [['타다', 'ta-da', '乘坐'], ['토마토', 'to-ma-to', '番茄'], ['기타', 'gi-ta', '吉他']] },
+      { id: 'p', char: 'ㅍ', speak: '파', name: '피읖', roman: 'p', group: 'aspirated', groupName: '送气音（强吐气）', kind: 'consonant',
+        cue: '强送气 p', mnemonic: '像罗马柱/派对拱门（Party）',
+        tip: '双唇紧闭后猛然冲破气流，类似汉语拼音 p。',
+        stroke: '四笔：上横 → 左竖 → 右竖 → 底横。',
+        examples: [['파도', 'pa-do', '海浪'], ['피아노', 'pi-a-no', '钢琴'], ['포도', 'po-do', '葡萄']] },
+      { id: 'ch', char: 'ㅊ', speak: '차', name: '치읓', roman: 'ch', group: 'aspirated', groupName: '送气音（强吐气）', kind: 'consonant',
+        cue: '强送气 ch/c', mnemonic: 'ㅈ 头顶加一点羽毛 → 强吐气 ch',
+        tip: '发音部位同 ㅈ，加大气流爆破送出，接近汉语“擦/七”的强送气。',
+        stroke: '三笔：顶点/短横 → 横撇 → 右捺。',
+        examples: [['차', 'cha', '茶 / 车'], ['친구', 'chin-gu', '朋友'], ['치즈', 'chi-jeu', '芝士']] },
+
+      { id: 'kk', char: 'ㄲ', speak: '까', name: '쌍기역', roman: 'kk', group: 'tense', groupName: '紧音（声带绷紧不送气）', kind: 'consonant',
+        cue: '紧绷不送气 gg（音调略高）', mnemonic: '两个 ㄱ 挤在一起 → 肌肉绷紧发力',
+        tip: '先憋气让喉部与舌根绷紧，再瞬间弹开，几乎不带气流。',
+        stroke: '连续写两个紧凑的 ㄱ。',
+        examples: [['까치', 'kka-chi', '喜鹊'], ['꼬리', 'kko-ri', '尾巴'], ['꿈', 'kkum', '梦']] },
+      { id: 'tt', char: 'ㄸ', speak: '따', name: '쌍디귿', roman: 'tt', group: 'tense', groupName: '紧音（声带绷紧不送气）', kind: 'consonant',
+        cue: '紧绷不送气 dd', mnemonic: '两个 ㄷ 并排 → 舌尖顶紧瞬间弹开',
+        tip: '舌尖紧顶上齿龈憋力，短促有力地弹开，不送气。',
+        stroke: '连续写两个紧凑的 ㄷ。',
+        examples: [['딸기', 'ttal-gi', '草莓'], ['따뜻하다', 'tta-tteut-ha-da', '温暖'], ['또', 'tto', '又 / 再']] },
+      { id: 'pp', char: 'ㅃ', speak: '빠', name: '쌍비읍', roman: 'pp', group: 'tense', groupName: '紧音（声带绷紧不送气）', kind: 'consonant',
+        cue: '紧绷不送气 bb', mnemonic: '两个 ㅂ 并排 → 双唇抿紧爆发',
+        tip: '双唇用力抿紧憋气，突然打开但不吐出多余气流。',
+        stroke: '连续写两个紧凑的 ㅂ。',
+        examples: [['빵', 'ppang', '面包'], ['아빠', 'a-ppa', '爸爸'], ['빠르다', 'ppa-reu-da', '快']] },
+      { id: 'ss', char: 'ㅆ', speak: '싸', name: '쌍시옷', roman: 'ss', group: 'tense', groupName: '紧音（声带绷紧不送气）', kind: 'consonant',
+        cue: '清脆尖锐的 ss', mnemonic: '两个 ㅅ 并排 → 气流变细变尖',
+        tip: '舌尖紧贴近齿龈，挤出干脆、紧绷而响亮的 s 音，比 ㅅ 更有力。',
+        stroke: '连续写两个紧凑的 ㅅ。',
+        examples: [['쓰다', 'sseu-da', '写 / 苦'], ['싸다', 'ssa-da', '便宜'], ['아가씨', 'a-ga-ssi', '小姐']] },
+      { id: 'jj', char: 'ㅉ', speak: '짜', name: '쌍지읒', roman: 'jj', group: 'tense', groupName: '紧音（声带绷紧不送气）', kind: 'consonant',
+        cue: '紧绷不送气 jj/zz', mnemonic: '两个 ㅈ 并排 → 憋力弹出',
+        tip: '舌面紧抵硬腭，瞬间爆破弹出，不带哈气。',
+        stroke: '连续写两个紧凑的 ㅈ。',
+        examples: [['짜다', 'jja-da', '咸'], ['찌개', 'jji-gae', '汤锅'], ['쪽', 'jjok', '方向 / 边']] },
+
+      { id: 'a', char: 'ㅏ', speak: '아', name: '아', roman: 'a', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '张大嘴 “啊”', mnemonic: '一竖向右伸出小手，大方喊“啊”',
+        tip: '口自然张大，舌放低平，发清晰饱满的 a。',
+        stroke: '两笔：先竖，再从中间向右短横。',
+        examples: [['아이', 'a-i', '孩子'], ['아버지', 'a-beo-ji', '父亲'], ['바다', 'ba-da', '大海']] },
+      { id: 'ya', char: 'ㅑ', speak: '야', name: '야', roman: 'ya', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '滑音 “呀”', mnemonic: 'ㅏ 多一横 → 前面加 y 变成 ya',
+        tip: '由短促的 i 快速滑向 a，读“呀”。',
+        stroke: '三笔：先竖，再向右写两条短横。',
+        examples: [['야구', 'ya-gu', '棒球'], ['이야기', 'i-ya-gi', '故事'], ['야채', 'ya-chae', '蔬菜']] },
+      { id: 'eo', char: 'ㅓ', speak: '어', name: '어', roman: 'eo', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '自然半开 “哦/呃”(不圆唇)', mnemonic: '朝左开口，像惊讶时自然张嘴“哦？”',
+        tip: '嘴唇放松不要撮圆！口形比 ㅏ 略小，声音靠后，像英文 sun/bus 的元音略靠向 o。',
+        stroke: '两笔：先左短横，再右侧长竖。',
+        examples: [['어머니', 'eo-meo-ni', '母亲'], ['어디', 'eo-di', '哪里'], ['커피', 'keo-pi', '咖啡']] },
+      { id: 'yeo', char: 'ㅕ', speak: '여', name: '여', roman: 'yeo', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: 'i + eo 滑音 “哟/耶哦”', mnemonic: 'ㅓ 多一横 → 前面加 y 变成 yeo',
+        tip: '由 i 快速滑向不圆唇的 ㅓ，注意结尾嘴唇别拢圆。',
+        stroke: '三笔：先两条左短横，再右侧长竖。',
+        examples: [['여자', 'yeo-ja', '女子'], ['여름', 'yeo-reum', '夏天'], ['여행', 'yeo-haeng', '旅行']] },
+      { id: 'o', char: 'ㅗ', speak: '오', name: '오', roman: 'o', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '圆唇前突 “喔/欧”', mnemonic: '太阳从地平线升起 → 嘴圆圆地惊叹“喔！”',
+        tip: '嘴唇明显向前拢成小圆形，口形始终保持圆而稳定。',
+        stroke: '两笔：先上方短竖，再下方长横。',
+        examples: [['오이', 'o-i', '黄瓜'], ['오늘', 'o-neul', '今天'], ['오빠', 'o-ppa', '哥哥']] },
+      { id: 'yo', char: 'ㅛ', speak: '요', name: '요', roman: 'yo', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '圆唇滑音 “呦”', mnemonic: 'ㅗ 多一竖 → 前加 y 变成 yo',
+        tip: '由 i 快速滑向圆唇的 ㅗ，结尾保持圆唇。',
+        stroke: '三笔：先上方两条短竖，再下方长横。',
+        examples: [['요리', 'yo-ri', '料理'], ['가요', 'ga-yo', '去（敬语）'], ['우유', 'u-yu', '牛奶']] },
+      { id: 'u', char: 'ㅜ', speak: '우', name: '우', roman: 'u', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '小圆唇 “乌”', mnemonic: '向下垂的雨滴 → 嘟嘴读“乌”',
+        tip: '双唇拢成更小的圆形向前突，舌后缩抬高，同汉语“乌”。',
+        stroke: '两笔：先上方长横，再向下短竖。',
+        examples: [['우유', 'u-yu', '牛奶'], ['우산', 'u-san', '雨伞'], ['우리', 'u-ri', '我们']] },
+      { id: 'yu', char: 'ㅠ', speak: '유', name: '유', roman: 'yu', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: 'i + u 滑音 “优(yu)”', mnemonic: '像流两行眼泪 ㅠ_ㅠ → 读 yu',
+        tip: '由 i 快速滑向 ㅜ，类似英文 you。',
+        stroke: '三笔：先上方长横，再下方两条短竖。',
+        examples: [['유리', 'yu-ri', '玻璃'], ['우유', 'u-yu', '牛奶'], ['이유', 'i-yu', '理由']] },
+      { id: 'eu', char: 'ㅡ', speak: '으', name: '으', roman: 'eu', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '扁平咧嘴 “呃”', mnemonic: '一条水平线 → 嘴角也平平拉开',
+        tip: '上下齿轻靠，嘴角向两侧平拉（像微笑但发不出“衣”），从喉咙平直发声。',
+        stroke: '一笔：从左向右平横。',
+        examples: [['음악', 'eu-mak', '音乐'], ['카드', 'ka-deu', '卡片'], ['하늘', 'ha-neul', '天空']] },
+      { id: 'i', char: 'ㅣ', speak: '이', name: '이', roman: 'i', group: 'basic-v', groupName: '基本元音', kind: 'vowel',
+        cue: '咧嘴 “衣”', mnemonic: '像数字 1 或站直的人 → 读“衣”',
+        tip: '舌前部抬高，嘴角向两侧拉开，同汉语“衣”。',
+        stroke: '一笔：从上向下直竖。',
+        examples: [['이름', 'i-reum', '名字'], ['아이', 'a-i', '孩子'], ['어머니', 'eo-meo-ni', '母亲']] },
+
+      { id: 'ae', char: 'ㅐ', speak: '애', name: '애', roman: 'ae', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: '开口略大的 “诶”', mnemonic: 'ㅏ + ㅣ 合体 → 像 H，读 æ/e',
+        tip: '传统口形比 ㅔ 略大（近英文 apple 的 a），现代首尔口语中 ㅐ 与 ㅔ 发音几乎完全合并。',
+        stroke: '三笔：左竖 → 短横 → 右竖。',
+        examples: [['개', 'gae', '狗'], ['배', 'bae', '梨 / 船 / 肚子'], ['노래', 'no-rae', '歌']] },
+      { id: 'yae', char: 'ㅒ', speak: '얘', name: '얘', roman: 'yae', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: '滑音 “耶”', mnemonic: 'ㅑ + ㅣ 合体 → 前加 y 读 yae',
+        tip: '由 i 快速滑向 ㅐ，口语中与 ㅖ 几乎同音。',
+        stroke: '四笔：左竖 → 两短横 → 右竖。',
+        examples: [['얘기', 'yae-gi', '聊天 / 话'], ['얘', 'yae', '这孩子']] },
+      { id: 'e', char: 'ㅔ', speak: '에', name: '에', roman: 'e', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: '自然 “诶”', mnemonic: 'ㅓ + ㅣ 合体 → 读 e',
+        tip: '嘴半开微扁，发清晰的单元音 e（英文 bed 的元音）。',
+        stroke: '三笔：左短横 → 中竖 → 右竖。',
+        examples: [['세상', 'se-sang', '世界'], ['카페', 'ka-pe', '咖啡馆'], ['네', 'ne', '是的']] },
+      { id: 'ye', char: 'ㅖ', speak: '예', name: '예', roman: 'ye', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: '滑音 “耶”', mnemonic: 'ㅕ + ㅣ 合体 → 读 ye',
+        tip: '由 i 快速滑向 ㅔ，类似英文 yes 的前半段。',
+        stroke: '四笔：两短横 → 中竖 → 右竖。',
+        examples: [['예쁘다', 'ye-ppeu-da', '漂亮'], ['시계', 'si-gye', '手表 / 时钟'], ['예', 'ye', '是的']] },
+      { id: 'wa', char: 'ㅘ', speak: '와', name: '와', roman: 'wa', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: 'ㅗ + ㅏ 连读 “哇”', mnemonic: 'ㅗ 托着 ㅏ → 快速连读成 wa',
+        tip: '先做 ㅗ 圆唇，迅速张开滑向 ㅏ，一气呵成读“哇”。',
+        stroke: '先写 ㅗ，再在右侧写 ㅏ。',
+        examples: [['과일', 'gwa-il', '水果'], ['사과', 'sa-gwa', '苹果'], ['화요일', 'hwa-yo-il', '星期二']] },
+      { id: 'wae', char: 'ㅙ', speak: '왜', name: '왜', roman: 'wae', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: 'ㅗ + ㅐ 连读 “喂/歪”', mnemonic: 'ㅗ + ㅐ → 常用词 왜 就是“为什么”',
+        tip: '圆唇 ㅗ 迅速滑向 ㅐ，现代口语中 ㅙ / ㅚ / ㅞ 听起来几乎一样（读 we）。',
+        stroke: '先写 ㅗ，再在右侧写 ㅐ。',
+        examples: [['왜', 'wae', '为什么'], ['돼지', 'dwae-ji', '猪']] },
+      { id: 'oe', char: 'ㅚ', speak: '외', name: '외', roman: 'oe (we)', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: '现代口语读 “喂(we)”', mnemonic: 'ㅗ + ㅣ → 外面(외)的常用字',
+        tip: '圆唇快速滑向 e，现代韩语中直接发成清晰的 we。',
+        stroke: '先写 ㅗ，再在右侧写 ㅣ。',
+        examples: [['외국', 'oe-guk', '外国'], ['회사', 'hoe-sa', '公司'], ['최고', 'choe-go', '最棒']] },
+      { id: 'wo', char: 'ㅝ', speak: '워', name: '워', roman: 'wo', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: 'ㅜ + ㅓ 连读 “卧/我”', mnemonic: 'ㅜ + ㅓ → 迅速连读成 wo',
+        tip: '小圆唇 ㅜ 快速放松打开滑向 ㅓ。',
+        stroke: '先写 ㅜ，再在右下方写 ㅓ。',
+        examples: [['원', 'won', '韩元'], ['고마워', 'go-ma-wo', '谢谢'], ['추워요', 'chu-wo-yo', '好冷']] },
+      { id: 'we', char: 'ㅞ', speak: '웨', name: '웨', roman: 'we', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: 'ㅜ + ㅔ 连读 “喂”', mnemonic: 'ㅜ + ㅔ → 像英文 wedding(웨딩)',
+        tip: '小圆唇 ㅜ 快速滑向 ㅔ，读清晰的 we。',
+        stroke: '先写 ㅜ，再在右下方写 ㅔ。',
+        examples: [['웨딩', 'we-ding', '婚礼'], ['스웨터', 'seu-we-teo', '毛衣']] },
+      { id: 'wi', char: 'ㅟ', speak: '위', name: '위', roman: 'wi', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: 'ㅜ + ㅣ 连读 “威”', mnemonic: 'ㅜ + ㅣ → 像英文 we',
+        tip: '由 ㅜ 快速滑向 ㅣ，嘴型从圆迅速变扁。',
+        stroke: '先写 ㅜ，再在右侧写 ㅣ。',
+        examples: [['위', 'wi', '上面'], ['가위', 'ga-wi', '剪刀'], ['귀', 'gwi', '耳朵']] },
+      { id: 'ui', char: 'ㅢ', speak: '의', name: '의', roman: 'ui', group: 'compound-v', groupName: '复合元音', kind: 'vowel',
+        cue: 'ㅡ + ㅣ 快速滑读', mnemonic: '平横 ㅡ + 直竖 ㅣ → 扁嘴滑向衣',
+        tip: '词首读 ㅡ→ㅣ 滑音；词中或有辅音时常简读为 ㅣ；作“的”助词时读 ㅔ。',
+        stroke: '先写 ㅡ，再在右侧写 ㅣ。',
+        examples: [['의사', 'ui-sa', '医生'], ['의자', 'ui-ja', '椅子'], ['회의', 'hoe-ui', '会议']] }
+    ];
+
+    const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    const CHOSEONG_ROM = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+    const JUNGSEONG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+    const JUNGSEONG_ROM = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+    const JONGSEONG_OPTS = [
+      { idx: 0, char: '无', rom: '', desc: '无收音' },
+      { idx: 1, char: 'ㄱ', rom: 'k', desc: '-k' },
+      { idx: 4, char: 'ㄴ', rom: 'n', desc: '-n' },
+      { idx: 7, char: 'ㄷ', rom: 't', desc: '-t' },
+      { idx: 8, char: 'ㄹ', rom: 'l', desc: '-l' },
+      { idx: 16, char: 'ㅁ', rom: 'm', desc: '-m' },
+      { idx: 17, char: 'ㅂ', rom: 'p', desc: '-p' },
+      { idx: 21, char: 'ㅇ', rom: 'ng', desc: '-ng' }
+    ];
+    const CONFUSABLE_IDS = ['g','k','kk','d','t','tt','b','p','pp','s','ss','j','ch','jj','eo','o','u','eu','ae','e'];
+
+    const STORAGE_KEY = 'hangul40_mastered_v1';
+    const THEME_KEY = 'hangul40_theme_v1';
+    let mastered = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+    let activeTab = 'chart';
+    let activeFilter = 'all';
+    let selectedId = 'g';
+    let speechRate = 1.0;
+    let koVoice = null;
+
+    let compI = 18, compV = 0, compF = 4;
+    let builtWord = [];
+    let writeIdx = 0, strokes = [], currentStroke = null;
+    let quizCurrent = null, quizAnswered = false, quizStreak = 0, quizTotal = 0, quizCorrect = 0;
+
+    // Theme
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem(THEME_KEY, theme);
+      document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+      redrawCanvas();
+    }
+    const savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(savedTheme);
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    // TTS
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko')) || null;
+      if (voices.length > 0 && !koVoice) {
+        document.getElementById('tts-notice').classList.remove('hidden');
+      } else if (koVoice) {
+        document.getElementById('tts-notice').classList.add('hidden');
+      }
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function speakKorean(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = speechRate;
+      if (koVoice) u.voice = koVoice;
+      window.speechSynthesis.speak(u);
+    }
+
+    document.getElementById('dismiss-notice').addEventListener('click', () => {
+      document.getElementById('tts-notice').classList.add('hidden');
+    });
+    document.getElementById('speed-toggle').addEventListener('click', (e) => {
+      speechRate = speechRate === 1.0 ? 0.72 : 1.0;
+      e.currentTarget.textContent = speechRate === 1.0 ? '🔊 1.0x' : '🐢 0.7x';
+    });
+
+    function saveMastered() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...mastered]));
+      updateMasteredUI();
+    }
+    function updateMasteredUI() {
+      document.getElementById('mastered-count').textContent = mastered.size;
+      document.getElementById('mastered-bar').style.width = `${(mastered.size / 40) * 100}%`;
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'write') requestAnimationFrame(resizeCanvas);
+      else if (tab === 'quiz' && !quizCurrent) nextQuizQuestion(false);
+    }
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+    // Tab 1: Chart
+    const GROUPS_META = [
+      { key: 'plain', title: '松音 · 기본 자음 (10)', badge: '基础辅音' },
+      { key: 'aspirated', title: '送气音 · 거센소리 (4)', badge: '强吐气' },
+      { key: 'tense', title: '紧音 · 된소리 (5)', badge: '声带紧绷' },
+      { key: 'basic-v', title: '基本元音 · 기본 모음 (10)', badge: '核心元音' },
+      { key: 'compound-v', title: '复合元音 · 복합 모음 (11)', badge: '组合滑音' }
+    ];
+
+    function renderChart() {
+      const container = document.getElementById('chart-groups');
+      container.innerHTML = '';
+      const groups = activeFilter === 'all' || activeFilter === 'unmastered'
+        ? GROUPS_META
+        : GROUPS_META.filter(g => g.key === activeFilter);
+
+      let shown = 0;
+      groups.forEach(g => {
+        let items = HANGUL_DATA.filter(x => x.group === g.key);
+        if (activeFilter === 'unmastered') items = items.filter(x => !mastered.has(x.id));
+        if (!items.length) return;
+        shown += items.length;
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="group-head">
+            <h2 class="group-title">${g.title}</h2>
+            <span class="group-badge">${g.badge}</span>
+          </div>
+          <div class="char-grid"></div>
+        `;
+        const grid = card.querySelector('.char-grid');
+        items.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `char-tile${item.id === selectedId ? ' selected' : ''}`;
+          btn.innerHTML = `
+            ${mastered.has(item.id) ? '<span class="done-dot" title="已掌握"></span>' : ''}
+            <span class="char-tile-glyph hangul-glyph">${item.char}</span>
+            <span class="char-tile-rom">${item.roman}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectedId = item.id;
+            speakKorean(item.speak);
+            renderChart();
+            renderDetail();
+          });
+          grid.appendChild(btn);
+        });
+        container.appendChild(card);
+      });
+
+      if (!shown) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center;padding:38px 16px;">
+            <div style="font-size:32px;">🎉</div>
+            <div style="font-weight:700;margin-top:6px;">太棒了！所有四十音都已标记掌握！</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">去「听音测验」挑战一下易混音专项吧～</div>
+          </div>
+        `;
+      }
+    }
+
+    function renderDetail() {
+      const item = HANGUL_DATA.find(x => x.id === selectedId) || HANGUL_DATA[0];
+      const isDone = mastered.has(item.id);
+      const panel = document.getElementById('detail-panel');
+
+      panel.innerHTML = `
+        <div class="detail-header">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <button id="det-speak-big" type="button" class="detail-big-btn hangul-glyph" title="点击朗读">${item.char}</button>
+            <div>
+              <div style="font-size:12px;color:var(--muted);">${item.groupName}</div>
+              <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px;">
+                <span style="font-size:18px;font-weight:700;font-family:ui-monospace,monospace;color:var(--primary);">${item.roman}</span>
+                <span class="hangul-glyph" style="font-size:12px;color:var(--muted);">名称：${item.name}</span>
+              </div>
+              <div style="font-size:12.5px;font-weight:600;margin-top:2px;">${item.cue}</div>
+            </div>
+          </div>
+          <button id="det-master-btn" type="button" class="master-btn${isDone ? ' done' : ''}">
+            ${isDone ? '✓ 已掌握' : '标记掌握'}
+          </button>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button id="det-play-btn" type="button" class="btn btn-primary" style="flex:1;">🔊 听标准发音（${item.speak}）</button>
+          <button id="det-write-btn" type="button" class="btn">✍️ 去描红</button>
+        </div>
+
+        <div class="info-box">
+          <div class="info-box-title">💡 象形记忆</div>
+          <div class="info-box-body">${item.mnemonic}</div>
+        </div>
+
+        <div class="info-box">
+          <div class="info-box-title">👄 口型与发音要点</div>
+          <div class="info-box-body">${item.tip}</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="font-size:12.5px;font-weight:700;">🗣️ 常用例词（点击跟读）</div>
+          ${item.examples.map(([w, rom, zh]) => `
+            <button type="button" class="word-row" data-word="${w}">
+              <div style="display:flex;align-items:baseline;gap:8px;">
+                <span class="hangul-glyph" style="font-size:16px;font-weight:700;">${w}</span>
+                <span style="font-size:12px;font-family:ui-monospace,monospace;color:var(--muted);">${rom}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
+                <span>${zh}</span>
+                <span style="color:var(--primary);">🔊</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      document.getElementById('det-speak-big').addEventListener('click', () => speakKorean(item.speak));
+      document.getElementById('det-play-btn').addEventListener('click', () => speakKorean(item.speak));
+      document.getElementById('det-master-btn').addEventListener('click', () => {
+        if (mastered.has(item.id)) mastered.delete(item.id);
+        else mastered.add(item.id);
+        saveMastered();
+        renderChart();
+        renderDetail();
+      });
+      document.getElementById('det-write-btn').addEventListener('click', () => {
+        writeIdx = HANGUL_DATA.findIndex(x => x.id === item.id);
+        renderWritePicker();
+        loadWriteChar();
+        setTab('write');
+      });
+      panel.querySelectorAll('.word-row').forEach(b => {
+        b.addEventListener('click', () => speakKorean(b.dataset.word));
+      });
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === activeFilter));
+        renderChart();
+      });
+    });
+
+    // Tab 2: Composer
+    function composeSyllable(i, v, f) {
+      return String.fromCharCode(0xAC00 + i * 588 + v * 28 + f);
+    }
+    function renderComposer() {
+      const ch = composeSyllable(compI, compV, compF);
+      const fObj = JONGSEONG_OPTS.find(x => x.idx === compF) || JONGSEONG_OPTS[0];
+      document.getElementById('comp-char').textContent = ch;
+      document.getElementById('comp-roman').textContent = `${CHOSEONG_ROM[compI]}${JUNGSEONG_ROM[compV]}${fObj.rom}`;
+      document.getElementById('comp-formula').innerHTML = `
+        <span class="formula-chip hangul-glyph">${CHOSEONG[compI]}</span><span>+</span>
+        <span class="formula-chip hangul-glyph">${JUNGSEONG[compV]}</span>
+        ${compF ? `<span>+</span><span class="formula-chip hangul-glyph">${fObj.char}</span>` : ''}
+      `;
+
+      const initBox = document.getElementById('comp-initials');
+      initBox.innerHTML = '';
+      CHOSEONG.forEach((c, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sel-key hangul-glyph${idx === compI ? ' active' : ''}`;
+        b.textContent = c;
+        b.addEventListener('click', () => { compI = idx; renderComposer(); speakKorean(composeSyllable(compI, compV, compF)); });
+        initBox.appendChild(b);
+      });
+
+      const vowBox = document.getElementById('comp-vowels');
+      vowBox.innerHTML = '';
+      JUNGSEONG.forEach((c, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sel-key${idx === compV ? ' active' : ''}`;
+        b.innerHTML = `<span class="hangul-glyph">${c}</span><span class="sel-key-sub">${JUNGSEONG_ROM[idx]}</span>`;
+        b.addEventListener('click', () => { compV = idx; renderComposer(); speakKorean(composeSyllable(compI, compV, compF)); });
+        vowBox.appendChild(b);
+      });
+
+      const finBox = document.getElementById('comp-finals');
+      finBox.innerHTML = '';
+      JONGSEONG_OPTS.forEach(opt => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sel-key${opt.idx === compF ? ' active' : ''}`;
+        b.innerHTML = `<span class="hangul-glyph" style="font-size:14px;">${opt.char}</span><span class="sel-key-sub">${opt.desc}</span>`;
+        b.addEventListener('click', () => { compF = opt.idx; renderComposer(); speakKorean(composeSyllable(compI, compV, compF)); });
+        finBox.appendChild(b);
+      });
+    }
+
+    function renderBuiltWord() {
+      const box = document.getElementById('comp-word-display');
+      if (!builtWord.length) {
+        box.innerHTML = '<span style="font-size:12px;color:var(--muted);">点击上方「+ 加入拼词栏」把音节拼成单词，或点下方常用词体验</span>';
+        return;
+      }
+      box.innerHTML = builtWord.map((c, idx) => `<button type="button" class="word-char-chip hangul-glyph" data-idx="${idx}" title="点击移除">${c}</button>`).join('');
+      box.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => { builtWord.splice(Number(b.dataset.idx), 1); renderBuiltWord(); });
+      });
+    }
+
+    document.getElementById('comp-speak').addEventListener('click', () => speakKorean(composeSyllable(compI, compV, compF)));
+    document.getElementById('comp-random').addEventListener('click', () => {
+      compI = Math.floor(Math.random() * CHOSEONG.length);
+      compV = Math.floor(Math.random() * JUNGSEONG.length);
+      compF = Math.random() < 0.45 ? JONGSEONG_OPTS[Math.floor(Math.random() * JONGSEONG_OPTS.length)].idx : 0;
+      renderComposer();
+      speakKorean(composeSyllable(compI, compV, compF));
+    });
+    document.getElementById('comp-add-word').addEventListener('click', () => {
+      builtWord.push(composeSyllable(compI, compV, compF));
+      renderBuiltWord();
+      speakKorean(builtWord.join(''));
+    });
+    document.getElementById('comp-word-speak').addEventListener('click', () => { if (builtWord.length) speakKorean(builtWord.join('')); });
+    document.getElementById('comp-word-clear').addEventListener('click', () => { builtWord = []; renderBuiltWord(); });
+    document.querySelectorAll('.preset-word').forEach(b => b.addEventListener('click', () => {
+      builtWord = [...b.dataset.preset];
+      renderBuiltWord();
+      speakKorean(b.dataset.preset);
+    }));
+
+    // Tab 3: Writing Canvas
+    const canvas = document.getElementById('write-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function getInkColor() {
+      return getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#4f46e5';
+    }
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redrawCanvas();
+    }
+    function redrawCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = getInkColor();
+      strokes.forEach(pts => {
+        if (pts.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x * rect.width, pts[0].y * rect.height);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * rect.width, pts[i].y * rect.height);
+        ctx.stroke();
+      });
+    }
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height };
+    }
+    canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); currentStroke = [getPos(e)]; strokes.push(currentStroke); });
+    canvas.addEventListener('pointermove', (e) => { if (!currentStroke) return; currentStroke.push(getPos(e)); redrawCanvas(); });
+    canvas.addEventListener('pointerup', () => { currentStroke = null; });
+    canvas.addEventListener('pointercancel', () => { currentStroke = null; });
+    window.addEventListener('resize', () => { if (activeTab === 'write') resizeCanvas(); });
+
+    function renderWritePicker() {
+      const box = document.getElementById('write-picker');
+      box.innerHTML = '';
+      HANGUL_DATA.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sel-key hangul-glyph${idx === writeIdx ? ' active' : ''}`;
+        b.textContent = item.char;
+        b.addEventListener('click', () => { writeIdx = idx; renderWritePicker(); loadWriteChar(); speakKorean(item.speak); });
+        box.appendChild(b);
+      });
+    }
+    function loadWriteChar() {
+      const item = HANGUL_DATA[writeIdx];
+      document.getElementById('write-glyph-badge').textContent = item.char;
+      document.getElementById('write-title').textContent = `${item.name} · ${item.roman}`;
+      document.getElementById('write-hint').textContent = `笔顺提示：${item.stroke}`;
+      document.getElementById('write-watermark').textContent = item.char;
+      strokes = [];
+      redrawCanvas();
+    }
+
+    document.getElementById('write-speak').addEventListener('click', () => speakKorean(HANGUL_DATA[writeIdx].speak));
+    document.getElementById('write-prev').addEventListener('click', () => { writeIdx = (writeIdx - 1 + HANGUL_DATA.length) % HANGUL_DATA.length; renderWritePicker(); loadWriteChar(); });
+    document.getElementById('write-next').addEventListener('click', () => { writeIdx = (writeIdx + 1) % HANGUL_DATA.length; renderWritePicker(); loadWriteChar(); });
+    document.getElementById('write-undo').addEventListener('click', () => { strokes.pop(); redrawCanvas(); });
+    document.getElementById('write-clear').addEventListener('click', () => { strokes = []; redrawCanvas(); });
+    document.getElementById('write-guide-toggle').addEventListener('change', (e) => {
+      document.getElementById('write-watermark').classList.toggle('hidden', !e.target.checked);
+    });
+
+    // Tab 4: Quiz
+    function getQuizPool() {
+      const scope = document.getElementById('quiz-scope').value;
+      if (scope === 'consonants') return HANGUL_DATA.filter(x => x.kind === 'consonant');
+      if (scope === 'vowels') return HANGUL_DATA.filter(x => x.kind === 'vowel');
+      if (scope === 'confusable') return HANGUL_DATA.filter(x => CONFUSABLE_IDS.includes(x.id));
+      return HANGUL_DATA;
+    }
+    function nextQuizQuestion(autoSpeak = true) {
+      const pool = getQuizPool();
+      const mode = document.getElementById('quiz-mode').value;
+      quizAnswered = false;
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = pool.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      quizCurrent = { target, options, mode };
+
+      document.getElementById('quiz-tag').textContent = mode === 'listen' ? '🎧 听发音，选出正确的韩文字母' : '👀 看字母，选出正确的读音';
+      document.getElementById('quiz-prompt').textContent = mode === 'listen' ? '🎧' : target.char;
+      document.getElementById('quiz-feedback').classList.add('hidden');
+
+      const optBox = document.getElementById('quiz-options');
+      optBox.innerHTML = '';
+      options.forEach(opt => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.id = opt.id;
+        b.className = 'quiz-opt';
+        b.innerHTML = mode === 'listen'
+          ? `<div class="hangul-glyph" style="font-size:32px;font-weight:700;">${opt.char}</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${opt.groupName.split('（')[0]}</div>`
+          : `<div style="font-size:18px;font-weight:700;font-family:ui-monospace,monospace;">${opt.roman}</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${opt.cue}</div>`;
+        b.addEventListener('click', () => handleQuizAnswer(opt.id));
+        optBox.appendChild(b);
+      });
+      if (autoSpeak && mode === 'listen') speakKorean(target.speak);
+    }
+    function handleQuizAnswer(chosenId) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      quizTotal++;
+      const { target } = quizCurrent;
+      const isRight = chosenId === target.id;
+      if (isRight) { quizCorrect++; quizStreak++; } else { quizStreak = 0; }
+      document.getElementById('quiz-streak').textContent = quizStreak;
+      document.getElementById('quiz-acc').textContent = `${Math.round((quizCorrect / quizTotal) * 100)}%`;
+
+      document.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.id === target.id) btn.classList.add('correct');
+        else if (btn.dataset.id === chosenId && !isRight) btn.classList.add('wrong');
+      });
+
+      document.getElementById('quiz-feedback').classList.remove('hidden');
+      document.getElementById('quiz-feedback-text').innerHTML = `
+        <div style="font-weight:700;color:${isRight ? 'var(--success)' : 'var(--error)'};">
+          ${isRight ? '✅ 回答正确！' : `❌ 正确答案是 ${target.char}（${target.roman}）`}
+        </div>
+        <div style="color:var(--muted);margin-top:2px;">${target.cue} · ${target.mnemonic}</div>
+      `;
+      speakKorean(target.speak);
+    }
+
+    document.getElementById('quiz-replay').addEventListener('click', () => { if (quizCurrent) speakKorean(quizCurrent.target.speak); });
+    document.getElementById('quiz-next').addEventListener('click', () => nextQuizQuestion(true));
+    document.getElementById('quiz-mode').addEventListener('change', () => nextQuizQuestion(true));
+    document.getElementById('quiz-scope').addEventListener('change', () => nextQuizQuestion(true));
+
+    updateMasteredUI();
+    renderChart();
+    renderDetail();
+    renderComposer();
+    renderBuiltWord();
+    renderWritePicker();
+    loadWriteChar();
+  </script>
+</body>
+</html>
