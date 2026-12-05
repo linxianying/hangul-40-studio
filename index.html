@@ -20,6 +20,7 @@
 
       <nav class="nav-tabs" role="tablist" aria-label="主导航">
         <button data-tab="chart" class="tab-btn active" type="button">🔤 四十音图谱</button>
+        <button data-tab="vocab" class="tab-btn" type="button">📚 每日单词</button>
         <button data-tab="composer" class="tab-btn" type="button">🧩 拼读工坊</button>
         <button data-tab="write" class="tab-btn" type="button">✍️ 描红手写</button>
         <button data-tab="quiz" class="tab-btn" type="button">🎯 听音测验</button>
@@ -55,23 +56,34 @@
           <div id="week-strip" class="week-strip" title="最近 7 天打卡记录"></div>
         </div>
 
-        <div class="daily-grid">
+        <div class="daily-grid-4">
           <div id="box-review" class="daily-box">
             <div class="daily-box-title">
-              <span>🧠 今日待复习（艾宾浩斯）</span>
+              <span>🧠 四十音待复习</span>
               <span id="review-count-badge" style="color:var(--primary);">0 个</span>
             </div>
             <div id="review-chips" class="daily-chips"></div>
-            <button id="start-review-quiz" type="button" class="btn btn-primary btn-sm" style="margin-top:auto;">开始今日复习测验 →</button>
+            <button id="start-review-quiz" type="button" class="btn btn-primary btn-sm" style="margin-top:auto;">开始复习测验 →</button>
           </div>
 
           <div id="box-new" class="daily-box">
             <div class="daily-box-title">
-              <span>🌱 今日建议新学（5 个）</span>
-              <span id="new-count-badge" style="color:var(--muted);">点击听音</span>
+              <span>🌱 建议新学字母</span>
+              <span id="new-count-badge" style="color:var(--muted);">5 个</span>
             </div>
             <div id="new-chips" class="daily-chips"></div>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:auto;">点字母听发音，学会后在右侧点「标记掌握」自动加入复习计划</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:auto;">点字母听发音，学会后在右侧点「标记掌握」</div>
+          </div>
+
+          <div id="box-vocab" class="daily-box">
+            <div class="daily-box-title">
+              <span>📚 今日简单单词</span>
+              <span id="daily-vocab-badge" style="color:var(--primary);">0 / 15 词</span>
+            </div>
+            <div id="daily-vocab-desc" style="font-size:12px;color:var(--muted);line-height:1.5;">
+              精选 120 个日常入门韩语词，每天 10–20 个，带发音、例句与艾宾浩斯复习。
+            </div>
+            <button id="go-daily-vocab" type="button" class="btn btn-primary btn-sm" style="margin-top:auto;">去背今日单词 →</button>
           </div>
 
           <div id="box-quiz" class="daily-box">
@@ -80,7 +92,7 @@
               <span id="daily-quiz-badge" style="color:var(--primary);">0 / 5 题</span>
             </div>
             <div id="daily-quiz-desc" style="font-size:12px;color:var(--muted);line-height:1.5;">
-              每天只需 3 分钟做 5 道听音辨字，答对自动拉长复习间隔，答错自动加入明天重点复习。
+              每天 3 分钟做 5 道听音辨字，答对自动拉长复习间隔，答错加入重点复习。
             </div>
             <button id="go-daily-quiz" type="button" class="btn btn-sm" style="margin-top:auto;">去做听音测验 →</button>
           </div>
@@ -113,6 +125,49 @@
         <div id="chart-groups" class="chart-groups"></div>
         <aside id="detail-panel" class="card detail-panel"></aside>
       </div>
+    </section>
+
+    <!-- ==================== TAB 1.5: DAILY VOCAB ==================== -->
+    <section id="panel-vocab" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="vocab-topbar">
+          <div>
+            <div style="font-weight:800;font-size:15px;">📚 每日入门韩语单词（共 120 词 · 6 大生活场景）</div>
+            <div id="vocab-summary-sub" style="font-size:12px;color:var(--muted);margin-top:2px;">今日进度 0 / 15 词 · 累计掌握 0 / 120 词</div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <div class="segmented" id="vocab-goal-seg" title="设置每天学习词数">
+              <button type="button" class="seg-btn" data-goal="10">10 词/天</button>
+              <button type="button" class="seg-btn active" data-goal="15">15 词/天</button>
+              <button type="button" class="seg-btn" data-goal="20">20 词/天</button>
+            </div>
+            <div class="segmented" id="vocab-mode-seg">
+              <button type="button" class="seg-btn active" data-vmode="card">🃏 闪卡</button>
+              <button type="button" class="seg-btn" data-vmode="list">📋 词表</button>
+              <button type="button" class="seg-btn" data-vmode="quiz">⚡ 词测</button>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;">
+              <input id="vocab-rom-toggle" type="checkbox" checked style="accent-color:var(--primary);" />
+              <span>罗马音</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-pills" id="vocab-cat-pills"></div>
+        <div class="vocab-progress-bar">
+          <div id="vocab-progress-fill" class="vocab-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Mode 1: Flashcard Stage -->
+      <div id="vocab-stage-card" class="flashcard-wrap"></div>
+
+      <!-- Mode 2: List View -->
+      <div id="vocab-stage-list" class="vocab-list-grid hidden"></div>
+
+      <!-- Mode 3: Vocab Mini-Quiz -->
+      <div id="vocab-stage-quiz" class="card quiz-card hidden"></div>
     </section>
 
     <!-- ==================== TAB 2: SYLLABLE COMPOSER ==================== -->
@@ -274,6 +329,7 @@
     </section>
   </main>
 
+  <script src="vocab.js"></script>
   <script>
     const HANGUL_DATA = [
       { id: 'g', char: 'ㄱ', speak: '가', name: '기역', roman: 'g / k', group: 'plain', groupName: '松音（基本辅音）', kind: 'consonant',
@@ -1167,11 +1223,371 @@
     document.getElementById('quiz-mode').addEventListener('change', () => nextQuizQuestion(true));
     document.getElementById('quiz-scope').addEventListener('change', () => nextQuizQuestion(true));
 
+    // ==================== DAILY VOCAB MODULE (10-20 WORDS / DAY) ====================
+    const VOCAB_SRS_KEY = 'hangul40_vocab_srs_v1';
+    const VOCAB_GOAL_KEY = 'hangul40_vocab_goal_v1';
+    const VOCAB_DAILY_KEY = 'hangul40_vocab_daily_v1';
+    const VOCAB_DATA = window.VOCAB_DATA || [];
+    const VOCAB_CATEGORIES = window.VOCAB_CATEGORIES || [];
+
+    let vocabSrs = {};
+    try { vocabSrs = JSON.parse(safeGet(VOCAB_SRS_KEY) || '{}') || {}; } catch (_) {}
+    let vocabDaily = {};
+    try { vocabDaily = JSON.parse(safeGet(VOCAB_DAILY_KEY) || '{}') || {}; } catch (_) {}
+    let vocabGoal = Number(safeGet(VOCAB_GOAL_KEY)) || 15;
+    if (![10, 15, 20].includes(vocabGoal)) vocabGoal = 15;
+
+    let vocabCat = 'today';
+    let vocabMode = 'card';
+    let vocabShowRom = true;
+    let vocabCardIdx = 0;
+    let vocabCardFlipped = false;
+    let vocabSessionQueue = [];
+    let vocabQuizState = null;
+
+    function saveVocabSrs() { safeSet(VOCAB_SRS_KEY, JSON.stringify(vocabSrs)); }
+    function saveVocabDaily() { safeSet(VOCAB_DAILY_KEY, JSON.stringify(vocabDaily)); }
+
+    function getTodayVocabDoneSet() {
+      const today = dateKey(0);
+      const arr = Array.isArray(vocabDaily[today]) ? vocabDaily[today] : [];
+      return new Set(arr);
+    }
+
+    function markVocabReviewed(id, remembered) {
+      const today = dateKey(0);
+      const rec = vocabSrs[id] || { level: 0, nextReview: today };
+      if (remembered) {
+        const nextLevel = Math.min((rec.level || 0) + 1, SRS_INTERVALS.length - 1);
+        vocabSrs[id] = { level: nextLevel, nextReview: dateKey(SRS_INTERVALS[nextLevel]), learned: true };
+        const set = getTodayVocabDoneSet();
+        set.add(id);
+        vocabDaily[today] = [...set];
+        saveVocabDaily();
+
+        // Count toward daily check-in when daily vocab goal is met
+        if (set.size >= vocabGoal) {
+          const entry = dailyLog[today] || { quiz: 0, checked: false };
+          entry.checked = true;
+          dailyLog[today] = entry;
+          saveDaily();
+        }
+      } else {
+        vocabSrs[id] = { level: 0, nextReview: today, learned: false };
+      }
+      saveVocabSrs();
+      updateDailyVocabBadge();
+      renderDailyPanel();
+    }
+
+    function getTodayVocabPlan() {
+      const today = dateKey(0);
+      const doneSet = getTodayVocabDoneSet();
+      const due = VOCAB_DATA.filter(w => {
+        const r = vocabSrs[w.id];
+        return r && r.nextReview <= today && !doneSet.has(w.id);
+      });
+      const unseen = VOCAB_DATA.filter(w => !vocabSrs[w.id] && !doneSet.has(w.id));
+      const doneToday = VOCAB_DATA.filter(w => doneSet.has(w.id));
+      const needed = Math.max(0, vocabGoal - doneToday.length);
+      const remaining = [...due, ...unseen].slice(0, needed);
+      return { doneToday, remaining, allToday: [...doneToday, ...remaining] };
+    }
+
+    function getFilteredVocabList() {
+      if (vocabCat === 'today') {
+        const plan = getTodayVocabPlan();
+        return plan.allToday.length ? plan.allToday : VOCAB_DATA.slice(0, vocabGoal);
+      }
+      return VOCAB_DATA.filter(w => w.cat === vocabCat);
+    }
+
+    function updateDailyVocabBadge() {
+      const doneCount = getTodayVocabDoneSet().size;
+      const totalLearned = Object.values(vocabSrs).filter(r => r && r.learned).length;
+      const badge = document.getElementById('daily-vocab-badge');
+      const box = document.getElementById('box-vocab');
+      if (badge) badge.textContent = `${Math.min(doneCount, vocabGoal)} / ${vocabGoal} 词`;
+      if (box) box.classList.toggle('completed', doneCount >= vocabGoal);
+
+      const sub = document.getElementById('vocab-summary-sub');
+      if (sub) sub.textContent = `今日进度 ${doneCount} / ${vocabGoal} 词 · 累计掌握 ${totalLearned} / ${VOCAB_DATA.length} 词`;
+      const fill = document.getElementById('vocab-progress-fill');
+      if (fill) fill.style.width = `${Math.min(100, Math.round((doneCount / vocabGoal) * 100))}%`;
+    }
+
+    function renderVocabControls() {
+      document.querySelectorAll('#vocab-goal-seg .seg-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.goal) === vocabGoal);
+      });
+      document.querySelectorAll('#vocab-mode-seg .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.vmode === vocabMode);
+      });
+      const pills = document.getElementById('vocab-cat-pills');
+      pills.innerHTML = VOCAB_CATEGORIES.map(c =>
+        `<button type="button" class="filter-btn${c.key === vocabCat ? ' active' : ''}" data-vcat="${c.key}">${c.label}</button>`
+      ).join('');
+      pills.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          vocabCat = b.dataset.vcat;
+          vocabCardIdx = 0;
+          vocabCardFlipped = false;
+          rebuildVocabQueue();
+          renderVocabView();
+        });
+      });
+    }
+
+    function rebuildVocabQueue() {
+      if (vocabCat === 'today') {
+        const plan = getTodayVocabPlan();
+        vocabSessionQueue = plan.remaining.length ? [...plan.remaining] : [...plan.allToday];
+      } else {
+        vocabSessionQueue = getFilteredVocabList();
+      }
+      if (vocabCardIdx >= vocabSessionQueue.length) vocabCardIdx = 0;
+    }
+
+    function renderVocabCard() {
+      const stage = document.getElementById('vocab-stage-card');
+      const plan = getTodayVocabPlan();
+
+      if (vocabCat === 'today' && plan.remaining.length === 0) {
+        stage.innerHTML = `
+          <div class="card" style="text-align:center;padding:34px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+            <div style="font-size:40px;">🎉</div>
+            <div style="font-size:17px;font-weight:800;">太棒了！今日 ${vocabGoal} 个韩语单词已全部学完！</div>
+            <div style="font-size:13px;color:var(--muted);">明天会自动根据艾宾浩斯遗忘曲线提醒你复习今天的生词。</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+              <button id="vc-go-quiz" type="button" class="btn btn-primary">⚡ 用今日单词做个小测</button>
+              <button id="vc-review-again" type="button" class="btn">🔁 再过一遍今日词表</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('vc-go-quiz').addEventListener('click', () => { vocabMode = 'quiz'; renderVocabView(); });
+        document.getElementById('vc-review-again').addEventListener('click', () => { vocabMode = 'list'; renderVocabView(); });
+        return;
+      }
+
+      if (!vocabSessionQueue.length) rebuildVocabQueue();
+      const word = vocabSessionQueue[vocabCardIdx] || VOCAB_DATA[0];
+      const isLearned = !!(vocabSrs[word.id] && vocabSrs[word.id].learned);
+      const catObj = VOCAB_CATEGORIES.find(c => c.key === word.cat);
+
+      stage.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px;">
+          <span>${catObj ? catObj.label : '入门单词'} · 第 ${vocabCardIdx + 1} / ${vocabSessionQueue.length} 张</span>
+          <span>${isLearned ? '✅ 已学过（复习中）' : '🌱 新词'}</span>
+        </div>
+
+        <div id="vc-card" class="vocab-flashcard">
+          <div class="vocab-word-big hangul-glyph">${word.ko}</div>
+          ${vocabShowRom ? `<div class="vocab-rom-text">${word.rom}</div>` : ''}
+          <button id="vc-speak-btn" type="button" class="btn btn-sm" style="margin-top:2px;">🔊 朗读单词</button>
+
+          ${vocabCardFlipped ? `
+            <div class="vocab-answer-box">
+              <div class="vocab-zh-big">${word.zh}</div>
+              <button id="vc-ex-btn" type="button" class="vocab-ex-btn">
+                <div>
+                  <div class="hangul-glyph" style="font-weight:700;">${word.ex}</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">${word.exZh}</div>
+                </div>
+                <span style="color:var(--primary);flex-shrink:0;">🔊</span>
+              </button>
+            </div>
+          ` : `
+            <div style="font-size:12.5px;color:var(--muted);margin-top:8px;">👆 点击卡片查看中文意思与地道例句</div>
+          `}
+        </div>
+
+        <div class="vocab-actions">
+          <button id="vc-again-btn" type="button" class="btn btn-danger" style="padding:11px;">😅 还不太熟（稍后再练）</button>
+          <button id="vc-know-btn" type="button" class="btn btn-primary" style="padding:11px;">✅ 记住了（下一个）</button>
+        </div>
+      `;
+
+      document.getElementById('vc-speak-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakKorean(word.ko);
+      });
+      const exBtn = document.getElementById('vc-ex-btn');
+      if (exBtn) {
+        exBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          speakKorean(word.ex);
+        });
+      }
+      document.getElementById('vc-card').addEventListener('click', () => {
+        vocabCardFlipped = !vocabCardFlipped;
+        if (vocabCardFlipped) speakKorean(word.ko);
+        renderVocabCard();
+      });
+      document.getElementById('vc-again-btn').addEventListener('click', () => {
+        markVocabReviewed(word.id, false);
+        vocabCardFlipped = false;
+        // Move to back of queue
+        vocabSessionQueue.splice(vocabCardIdx, 1);
+        vocabSessionQueue.push(word);
+        if (vocabCardIdx >= vocabSessionQueue.length) vocabCardIdx = 0;
+        renderVocabCard();
+        if (vocabSessionQueue[vocabCardIdx]) speakKorean(vocabSessionQueue[vocabCardIdx].ko);
+      });
+      document.getElementById('vc-know-btn').addEventListener('click', () => {
+        markVocabReviewed(word.id, true);
+        vocabCardFlipped = false;
+        if (vocabCat === 'today') {
+          rebuildVocabQueue();
+          vocabCardIdx = 0;
+        } else {
+          vocabCardIdx = (vocabCardIdx + 1) % vocabSessionQueue.length;
+        }
+        renderVocabCard();
+        if (vocabSessionQueue[vocabCardIdx] && !(vocabCat === 'today' && getTodayVocabPlan().remaining.length === 0)) {
+          speakKorean(vocabSessionQueue[vocabCardIdx].ko);
+        }
+      });
+    }
+
+    function renderVocabList() {
+      const box = document.getElementById('vocab-stage-list');
+      const list = getFilteredVocabList();
+      const doneSet = getTodayVocabDoneSet();
+      box.innerHTML = list.map(w => {
+        const learned = !!(vocabSrs[w.id] && vocabSrs[w.id].learned);
+        const doneToday = doneSet.has(w.id);
+        return `
+          <div class="vocab-item-card${learned ? ' learned' : ''}">
+            <div class="vocab-item-head">
+              <div>
+                <div class="hangul-glyph" style="font-size:22px;font-weight:800;line-height:1.15;">${w.ko}</div>
+                ${vocabShowRom ? `<div style="font-size:12px;font-family:ui-monospace,monospace;color:var(--primary);margin-top:2px;">${w.rom}</div>` : ''}
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-sm vl-speak" data-ko="${w.ko}" title="朗读">🔊</button>
+                <button type="button" class="master-btn vl-toggle${learned ? ' done' : ''}" data-vid="${w.id}">
+                  ${doneToday ? '✓ 今日已学' : (learned ? '✓ 已掌握' : '记住了')}
+                </button>
+              </div>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;">${w.zh}</div>
+            <button type="button" class="vocab-ex-btn vl-speak" data-ko="${w.ex}" style="padding:7px 9px;font-size:12px;">
+              <div>
+                <div class="hangul-glyph" style="font-weight:600;">${w.ex}</div>
+                <div style="color:var(--muted);font-size:11.5px;">${w.exZh}</div>
+              </div>
+              <span style="color:var(--primary);">🔊</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('.vl-speak').forEach(b => b.addEventListener('click', () => speakKorean(b.dataset.ko)));
+      box.querySelectorAll('.vl-toggle').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.vid;
+        const cur = !!(vocabSrs[id] && vocabSrs[id].learned);
+        markVocabReviewed(id, !cur);
+        renderVocabList();
+      }));
+    }
+
+    function renderVocabQuiz(autoSpeak = false) {
+      const box = document.getElementById('vocab-stage-quiz');
+      const pool = getFilteredVocabList();
+      const target = pool[Math.floor(Math.random() * pool.length)] || VOCAB_DATA[0];
+      const distractors = VOCAB_DATA.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      vocabQuizState = { target, answered: false };
+
+      box.innerHTML = `
+        <div class="quiz-prompt-box">
+          <div style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--border);color:var(--muted);">
+            ⚡ 听韩语发音 / 看单词，选出正确的中文意思
+          </div>
+          <div class="hangul-glyph" style="font-size:44px;font-weight:800;line-height:1.15;">${target.ko}</div>
+          ${vocabShowRom ? `<div class="vocab-rom-text">${target.rom}</div>` : ''}
+          <button id="vq-replay" type="button" class="btn btn-primary btn-sm">🔊 朗读单词</button>
+        </div>
+        <div class="quiz-options">
+          ${options.map(o => `<button type="button" class="quiz-opt vq-opt" data-id="${o.id}" style="font-size:14.5px;font-weight:700;">${o.zh}</button>`).join('')}
+        </div>
+        <div id="vq-fb" class="quiz-feedback hidden">
+          <div id="vq-fb-text"></div>
+          <button id="vq-next" type="button" class="btn btn-primary btn-sm">下一词 →</button>
+        </div>
+      `;
+
+      document.getElementById('vq-replay').addEventListener('click', () => speakKorean(target.ko));
+      document.getElementById('vq-next').addEventListener('click', () => renderVocabQuiz(true));
+      box.querySelectorAll('.vq-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (vocabQuizState.answered) return;
+          vocabQuizState.answered = true;
+          const isRight = btn.dataset.id === target.id;
+          markVocabReviewed(target.id, isRight);
+          box.querySelectorAll('.vq-opt').forEach(b => {
+            b.disabled = true;
+            if (b.dataset.id === target.id) b.classList.add('correct');
+            else if (b.dataset.id === btn.dataset.id && !isRight) b.classList.add('wrong');
+          });
+          document.getElementById('vq-fb').classList.remove('hidden');
+          document.getElementById('vq-fb-text').innerHTML = `
+            <div style="font-weight:700;color:${isRight ? 'var(--success)' : 'var(--error)'};">
+              ${isRight ? '✅ 正确！' : `❌ 正确答案：${target.zh}`}
+            </div>
+            <div style="color:var(--muted);margin-top:2px;">例句：${target.ex}（${target.exZh}）</div>
+          `;
+          speakKorean(target.ko);
+        });
+      });
+
+      if (autoSpeak) speakKorean(target.ko);
+    }
+
+    function renderVocabView() {
+      updateDailyVocabBadge();
+      renderVocabControls();
+      document.getElementById('vocab-stage-card').classList.toggle('hidden', vocabMode !== 'card');
+      document.getElementById('vocab-stage-list').classList.toggle('hidden', vocabMode !== 'list');
+      document.getElementById('vocab-stage-quiz').classList.toggle('hidden', vocabMode !== 'quiz');
+
+      if (vocabMode === 'card') { rebuildVocabQueue(); renderVocabCard(); }
+      else if (vocabMode === 'list') renderVocabList();
+      else renderVocabQuiz(false);
+    }
+
+    document.querySelectorAll('#vocab-goal-seg .seg-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        vocabGoal = Number(b.dataset.goal);
+        safeSet(VOCAB_GOAL_KEY, String(vocabGoal));
+        vocabCardIdx = 0;
+        vocabCardFlipped = false;
+        renderVocabView();
+      });
+    });
+    document.querySelectorAll('#vocab-mode-seg .seg-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        vocabMode = b.dataset.vmode;
+        renderVocabView();
+      });
+    });
+    document.getElementById('vocab-rom-toggle').addEventListener('change', (e) => {
+      vocabShowRom = e.target.checked;
+      renderVocabView();
+    });
+    document.getElementById('go-daily-vocab').addEventListener('click', () => {
+      vocabCat = 'today';
+      vocabMode = 'card';
+      setTab('vocab');
+      renderVocabView();
+    });
+
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     applyTheme(safeGet(THEME_KEY) || (prefersDark ? 'dark' : 'light'));
     syncMasteredToSrs();
     updateMasteredUI();
     renderDailyPanel();
+    renderVocabView();
     renderChart();
     renderDetail();
     renderComposer();
