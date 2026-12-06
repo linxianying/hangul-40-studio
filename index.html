@@ -27,6 +27,7 @@
       </nav>
 
       <div class="topbar-actions">
+        <button id="tts-engine-toggle" type="button" class="pill-btn" title="切换发音引擎（在线真人 MP3 / 手机系统语音）">🎧 在线音</button>
         <button id="speed-toggle" type="button" class="pill-btn" title="切换朗读语速">🔊 1.0x</button>
         <div class="progress-pill">已掌握 <strong id="mastered-count">0</strong>/40</div>
         <button id="theme-toggle" type="button" class="pill-btn" title="切换深浅主题" aria-label="切换深浅主题">🌙</button>
@@ -37,9 +38,11 @@
     </div>
   </header>
 
+  <audio id="tts-audio" playsinline preload="none" class="hidden"></audio>
+
   <main class="main">
     <div id="tts-notice" class="notice-bar hidden">
-      <span>提示：当前浏览器未检测到韩语 (ko-KR) 系统语音包，发音将回退为默认语音引擎。建议在 Chrome / Edge / Safari 中体验最佳韩语朗读。</span>
+      <span id="tts-notice-msg">提示：如果手机仍听不到声音，请确认未开启静音开关、调大媒体音量，或点右上角切换「在线音 / 系统音」。</span>
       <button id="dismiss-notice" type="button" class="btn btn-sm">知道了</button>
     </div>
 
@@ -587,37 +590,126 @@
       applyTheme(cur === 'dark' ? 'light' : 'dark');
     });
 
-    // TTS
+    // ==================== MOBILE-PROOF KOREAN AUDIO ENGINE ====================
+    // Layer 1: Youdao Korean MP3 (<audio>, works in China & globally, iOS/Android/WeChat)
+    // Layer 2: Google Translate Korean MP3 fallback
+    // Layer 3: iOS-safe Web Speech API fallback
+    const TTS_ENGINE_KEY = 'hangul40_tts_engine_v1';
+    let ttsEngine = safeGet(TTS_ENGINE_KEY) || 'online'; // 'online' | 'system'
+    const ttsAudio = document.getElementById('tts-audio');
+    let ttsPlaySeq = 0;
+
+    function updateEngineBtn() {
+      const btn = document.getElementById('tts-engine-toggle');
+      if (btn) btn.textContent = ttsEngine === 'online' ? '🎧 在线音' : '📱 系统音';
+    }
+    updateEngineBtn();
+
+    document.getElementById('tts-engine-toggle').addEventListener('click', () => {
+      ttsEngine = ttsEngine === 'online' ? 'system' : 'online';
+      safeSet(TTS_ENGINE_KEY, ttsEngine);
+      updateEngineBtn();
+      speakKorean('안녕하세요');
+    });
+
     function loadVoices() {
       if (!('speechSynthesis' in window)) return;
       const voices = window.speechSynthesis.getVoices();
       koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko')) || null;
-      if (voices.length > 0 && !koVoice) {
-        document.getElementById('tts-notice').classList.remove('hidden');
-      } else if (koVoice) {
-        document.getElementById('tts-notice').classList.add('hidden');
-      }
     }
     if ('speechSynthesis' in window) {
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+
+    function showAudioHint(msg) {
+      const bar = document.getElementById('tts-notice');
+      const span = document.getElementById('tts-notice-msg');
+      if (span && msg) span.textContent = msg;
+      if (bar) bar.classList.remove('hidden');
+    }
+
+    function speakSystemTTS(text) {
+      if (!('speechSynthesis' in window)) {
+        showAudioHint('当前浏览器不支持系统语音，请点右上角切换为「🎧 在线音」。');
+        return;
+      }
+      try {
+        const synth = window.speechSynthesis;
+        if (synth.paused) synth.resume();
+        const needDelay = synth.speaking || synth.pending;
+        if (needDelay) synth.cancel();
+
+        const run = () => {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ko-KR';
+          u.rate = speechRate;
+          if (!koVoice) loadVoices();
+          if (koVoice) u.voice = koVoice;
+          synth.speak(u);
+        };
+        if (needDelay) setTimeout(run, 60);
+        else run();
+      } catch (_) {
+        showAudioHint('语音播放失败，请检查手机音量或切换「🎧 在线音」。');
+      }
+    }
+
+    function playAudioUrl(url, seq, onFail) {
+      if (!ttsAudio) { onFail(); return; }
+      try {
+        ttsAudio.onended = null;
+        ttsAudio.onerror = () => {
+          if (seq !== ttsPlaySeq) return;
+          onFail();
+        };
+        ttsAudio.pause();
+        ttsAudio.src = url;
+        ttsAudio.playbackRate = speechRate;
+        const p = ttsAudio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            if (seq !== ttsPlaySeq) return;
+            if (err && err.name === 'NotAllowedError') {
+              showAudioHint('浏览器拦截了自动发声：请直接点击字母/喇叭按钮播放，并确认手机未静音。');
+            } else {
+              onFail();
+            }
+          });
+        }
+      } catch (_) {
+        onFail();
+      }
+    }
+
     function speakKorean(text) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR';
-      u.rate = speechRate;
-      if (koVoice) u.voice = koVoice;
-      window.speechSynthesis.speak(u);
+      if (!text) return;
+      ttsPlaySeq++;
+      const seq = ttsPlaySeq;
+
+      if (ttsEngine === 'system') {
+        if (ttsAudio) { try { ttsAudio.pause(); } catch (_) {} }
+        speakSystemTTS(text);
+        return;
+      }
+
+      const q = encodeURIComponent(text);
+      const youdaoUrl = `https://dict.youdao.com/dictvoice?audio=${q}&le=ko`;
+      const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${q}`;
+
+      playAudioUrl(youdaoUrl, seq, () => {
+        playAudioUrl(googleUrl, seq, () => {
+          speakSystemTTS(text);
+        });
+      });
     }
 
     document.getElementById('dismiss-notice').addEventListener('click', () => {
       document.getElementById('tts-notice').classList.add('hidden');
     });
     document.getElementById('speed-toggle').addEventListener('click', (e) => {
-      speechRate = speechRate === 1.0 ? 0.72 : 1.0;
-      e.currentTarget.textContent = speechRate === 1.0 ? '🔊 1.0x' : '🐢 0.7x';
+      speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+      e.currentTarget.textContent = speechRate === 1.0 ? '🔊 1.0x' : '🐢 0.75x';
     });
 
     function saveMastered() {
